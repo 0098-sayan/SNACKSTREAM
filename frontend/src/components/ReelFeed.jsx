@@ -67,7 +67,7 @@ const ReelFeed = ({ items = [], onLike, onSave, emptyMessage = 'No videos yet.' 
             {/* Video Element */}
             <video
               ref={setVideoRef(item._id)}
-              className="h-full w-full object-cover"
+              className="w-full h-[calc(100vh-4rem)] object-cover"
               src={item.video}
               muted
               playsInline

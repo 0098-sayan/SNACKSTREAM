@@ -15,7 +15,7 @@ const Home = () => {
                     withCredentials: true 
                 })
                 console.log(response.data);
-                setVideos(response.data.foodItems)
+                setVideos(response.data.fooditems)
                 setError(null)
             } catch (err) {
                 console.error("Error fetching videos:", err)
