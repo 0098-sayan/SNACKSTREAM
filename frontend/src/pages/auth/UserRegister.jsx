@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../../contexts/AuthContext';
 
 const UserRegister = () => {
     const navigate = useNavigate();
+    const { login } = useAuth();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
 
@@ -33,6 +35,7 @@ const UserRegister = () => {
             });
 
             console.log(response.data);
+            login(response.data.user);
             navigate("/");
         } catch (err) {
             console.error("Registration error:", err);
@@ -49,56 +52,59 @@ const UserRegister = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 py-6 px-4 sm:py-12 sm:px-6 lg:px-8">
-            <div className="w-full max-w-md sm:max-w-lg bg-white rounded-lg shadow-md p-6 sm:p-8" 
+        <div className="min-h-screen flex items-center justify-center py-6 px-4 sm:py-12 sm:px-6 lg:px-8">
+            <div className="w-full max-w-md sm:max-w-lg glass rounded-3xl shadow-2xl p-8 sm:p-10" 
                  role="region" 
                  aria-labelledby="user-register-title">
                 
                 {/* Header */}
-                <header className="text-center mb-6">
+                <header className="text-center mb-8">
+                    <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-violet to-amber flex items-center justify-center shadow-lg shadow-violet/40">
+                        <span className="text-white font-black text-3xl">👤</span>
+                    </div>
                     <h1 id="user-register-title" 
-                        className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-                        Create your account
+                        className="text-3xl font-black bg-gradient-to-r from-violet to-amber bg-clip-text text-transparent mb-2">
+                        Create Your Account
                     </h1>
-                    <p className="text-gray-600 text-sm sm:text-base">
-                        Join to explore and enjoy delicious meals.
+                    <p className="text-gray-400 text-base">
+                        Join to explore and enjoy delicious meals
                     </p>
                 </header>
 
                 {/* Navigation Switch */}
-                <nav className="text-center mb-6 text-sm sm:text-base text-gray-600">
+                <nav className="text-center mb-8 text-base text-gray-400">
                     <span className="font-semibold">Switch:</span>{' '}
                     <Link to="/user/register" 
-                          className="text-blue-600 hover:text-blue-800 font-semibold transition-colors">
+                          className="text-violet hover:text-violet-light font-bold transition-colors">
                         User
                     </Link>
-                    <span className="mx-2">•</span>
+                    <span className="mx-3">•</span>
                     <Link to="/food-partner/register" 
-                          className="text-blue-600 hover:text-blue-800 transition-colors">
-                        Food partner
+                          className="text-amber hover:text-amber-light font-bold transition-colors">
+                        Food Partner
                     </Link>
                 </nav>
 
                 {/* Error Message */}
                 {error && (
-                    <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-md">
-                        <div className="flex items-center">
-                            <svg className="w-5 h-5 text-red-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                        <div className="flex items-center gap-3">
+                            <svg className="w-6 h-6 text-red-400" fill="currentColor" viewBox="0 0 20 20">
                                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                             </svg>
-                            <p className="text-red-800 text-sm font-medium">{error}</p>
+                            <p className="text-red-300 text-sm font-semibold">{error}</p>
                         </div>
                     </div>
                 )}
 
                 {/* Form */}
-                <form onSubmit={handleSubmit} noValidate className="space-y-4 sm:space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
                     
                     {/* Two Column Layout - First & Last Name */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div className="space-y-2">
                             <label htmlFor="firstName" 
-                                   className="block text-sm font-medium text-gray-700">
+                                   className="block text-sm font-semibold text-gray-300">
                                 First Name
                             </label>
                             <input 
@@ -109,16 +115,13 @@ const UserRegister = () => {
                                 autoComplete="given-name"
                                 required
                                 disabled={isSubmitting}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
-                                           placeholder-gray-400 focus:outline-none focus:ring-2 
-                                           focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base 
-                                           transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl placeholder-gray-500 text-white focus:outline-none focus:ring-2 focus:ring-violet focus:border-violet text-base transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                             />
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                             <label htmlFor="lastName" 
-                                   className="block text-sm font-medium text-gray-700">
+                                   className="block text-sm font-semibold text-gray-300">
                                 Last Name
                             </label>
                             <input 
@@ -129,18 +132,15 @@ const UserRegister = () => {
                                 autoComplete="family-name"
                                 required
                                 disabled={isSubmitting}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
-                                           placeholder-gray-400 focus:outline-none focus:ring-2 
-                                           focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base 
-                                           transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl placeholder-gray-500 text-white focus:outline-none focus:ring-2 focus:ring-violet focus:border-violet text-base transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                             />
                         </div>
                     </div>
 
                     {/* Email Field */}
-                    <div className="space-y-1">
+                    <div className="space-y-2">
                         <label htmlFor="email" 
-                               className="block text-sm font-medium text-gray-700">
+                               className="block text-sm font-semibold text-gray-300">
                             Email
                         </label>
                         <input 
@@ -151,17 +151,14 @@ const UserRegister = () => {
                             autoComplete="email"
                             required
                             disabled={isSubmitting}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
-                                       placeholder-gray-400 focus:outline-none focus:ring-2 
-                                       focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base 
-                                       transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl placeholder-gray-500 text-white focus:outline-none focus:ring-2 focus:ring-violet focus:border-violet text-base transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                         />
                     </div>
 
                     {/* Password Field */}
-                    <div className="space-y-1">
+                    <div className="space-y-2">
                         <label htmlFor="password" 
-                               className="block text-sm font-medium text-gray-700">
+                               className="block text-sm font-semibold text-gray-300">
                             Password
                         </label>
                         <input 
@@ -172,10 +169,7 @@ const UserRegister = () => {
                             autoComplete="new-password"
                             required
                             disabled={isSubmitting}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm 
-                                       placeholder-gray-400 focus:outline-none focus:ring-2 
-                                       focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base 
-                                       transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed"
+                            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl placeholder-gray-500 text-white focus:outline-none focus:ring-2 focus:ring-violet focus:border-violet text-base transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                         />
                     </div>
 
@@ -183,14 +177,11 @@ const UserRegister = () => {
                     <button 
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 
-                                   disabled:cursor-not-allowed text-white font-medium py-2.5 sm:py-3 
-                                   px-4 rounded-md transition-colors duration-200 text-sm sm:text-base 
-                                   focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                        className="w-full bg-gradient-to-r from-violet to-violet-light hover:shadow-xl hover:shadow-violet/40 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition-all duration-300 text-base"
                     >
                         {isSubmitting ? (
-                            <span className="flex items-center justify-center space-x-2">
-                                <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                            <span className="flex items-center justify-center gap-2">
+                                <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
                                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                 </svg>
@@ -203,11 +194,11 @@ const UserRegister = () => {
                 </form>
 
                 {/* Sign In Link */}
-                <div className="text-center mt-6 text-sm sm:text-base text-gray-600">
+                <div className="text-center mt-8 text-base text-gray-400">
                     Already have an account?{' '}
                     <Link to="/user/login" 
-                          className="text-blue-600 hover:text-blue-800 font-medium transition-colors">
-                        Sign in
+                          className="text-violet hover:text-violet-light font-bold transition-colors">
+                        Sign In
                     </Link>
                 </div>
             </div>

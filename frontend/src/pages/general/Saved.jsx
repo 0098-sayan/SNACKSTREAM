@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import ReelFeed from '../../components/ReelFeed'
+import Header from '../../components/Header'
 
 const Saved = () => {
     const [videos, setVideos] = useState([])
@@ -60,10 +61,11 @@ const Saved = () => {
     // Loading state
     if (loading) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center">
+            <div className="min-h-screen bg-background-dark flex items-center justify-center pt-24 pb-20">
+                <Header />
                 <div className="flex flex-col items-center space-y-4">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white"></div>
-                    <p className="text-white text-lg font-medium">Loading saved videos...</p>
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                    <p className="text-gray-200 text-lg font-medium">Loading saved videos...</p>
                 </div>
             </div>
         )
@@ -72,18 +74,19 @@ const Saved = () => {
     // Error state
     if (error) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center px-4">
+            <div className="min-h-screen bg-background-dark flex items-center justify-center px-4 pt-24 pb-20">
+                <Header />
                 <div className="text-center space-y-4">
                     <div className="text-red-400 text-6xl mb-4">
                         <svg className="w-16 h-16 mx-auto" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                         </svg>
                     </div>
-                    <h2 className="text-white text-xl font-semibold">Failed to Load Saved Videos</h2>
-                    <p className="text-gray-300 text-base max-w-md">{error}</p>
+                    <h2 className="text-gray-100 text-xl font-semibold">Failed to Load Saved Videos</h2>
+                    <p className="text-gray-400 text-base max-w-md">{error}</p>
                     <button 
                         onClick={() => window.location.reload()}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200"
+                        className="bg-gradient-to-r from-primary to-primary-dark hover:shadow-xl hover:shadow-primary/40 text-white font-semibold py-3 px-6 rounded-xl transition-all"
                     >
                         Retry
                     </button>
@@ -95,9 +98,10 @@ const Saved = () => {
     // Empty state with custom styling
     if (videos.length === 0) {
         return (
-            <div className="min-h-screen bg-black flex items-center justify-center px-4">
+            <div className="min-h-screen bg-background-dark flex items-center justify-center px-4 pt-24 pb-20">
+                <Header />
                 <div className="text-center space-y-6">
-                    <div className="text-gray-400 mb-6">
+                    <div className="text-accent/50 mb-6">
                         <svg className="w-20 h-20 mx-auto" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />
                         </svg>
@@ -110,7 +114,7 @@ const Saved = () => {
                     </div>
                     <button 
                         onClick={() => window.history.back()}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-lg transition-colors duration-200"
+                        className="bg-gradient-to-r from-accent to-accent/80 hover:shadow-xl hover:shadow-accent/40 text-white font-semibold py-3 px-6 rounded-xl transition-all"
                     >
                         Explore Videos
                     </button>
@@ -121,7 +125,8 @@ const Saved = () => {
 
     // Main render with ReelFeed
     return (
-        <div className="min-h-screen bg-black">
+        <div className="min-h-screen bg-background-dark pt-24 pb-20">
+            <Header />
             <ReelFeed
                 items={videos}
                 onSave={removeSaved}

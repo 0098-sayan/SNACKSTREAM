@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import axios from "axios";
+import Header from "../../components/Header";
 
 const Profile = () => {
   const { id } = useParams();
@@ -38,32 +39,33 @@ const Profile = () => {
   // Loading State
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 animate-pulse">
+      <div className="min-h-screen bg-background-dark animate-pulse pt-24">
+        <Header />
         <div className="max-w-4xl mx-auto px-4 py-8">
           {/* Header Skeleton */}
-          <div className="bg-white rounded-lg p-6 mb-6">
+          <div className="bg-surface-dark border border-border-dark rounded-2xl p-6 mb-6">
             <div className="flex items-center space-x-4 mb-6">
-              <div className="w-20 h-20 bg-gray-300 rounded-full"></div>
+              <div className="w-20 h-20 bg-border-dark rounded-full"></div>
               <div className="flex-1 space-y-2">
-                <div className="h-6 bg-gray-300 rounded w-48"></div>
-                <div className="h-4 bg-gray-300 rounded w-32"></div>
+                <div className="h-6 bg-border-dark rounded w-48"></div>
+                <div className="h-4 bg-border-dark rounded w-32"></div>
               </div>
             </div>
             <div className="flex space-x-8">
               <div className="text-center">
-                <div className="h-4 bg-gray-300 rounded w-16 mb-1"></div>
-                <div className="h-6 bg-gray-300 rounded w-12"></div>
+                <div className="h-4 bg-border-dark rounded w-16 mb-1"></div>
+                <div className="h-6 bg-border-dark rounded w-12"></div>
               </div>
               <div className="text-center">
-                <div className="h-4 bg-gray-300 rounded w-20 mb-1"></div>
-                <div className="h-6 bg-gray-300 rounded w-12"></div>
+                <div className="h-4 bg-border-dark rounded w-20 mb-1"></div>
+                <div className="h-6 bg-border-dark rounded w-12"></div>
               </div>
             </div>
           </div>
           {/* Grid Skeleton */}
           <div className="grid grid-cols-3 gap-1">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="aspect-square bg-gray-300 rounded"></div>
+              <div key={i} className="aspect-square bg-border-dark rounded"></div>
             ))}
           </div>
         </div>
@@ -74,7 +76,8 @@ const Profile = () => {
   // Error State
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-background-dark flex items-center justify-center px-4 pt-24">
+        <Header />
         <div className="text-center space-y-4">
           <div className="text-red-400 text-6xl mb-4">
             <svg
@@ -89,13 +92,13 @@ const Profile = () => {
               />
             </svg>
           </div>
-          <h2 className="text-gray-900 text-xl font-semibold">
+          <h2 className="text-gray-100 text-xl font-semibold">
             Profile Not Found
           </h2>
-          <p className="text-gray-600 text-base max-w-md">{error}</p>
+          <p className="text-gray-400 text-base max-w-md">{error}</p>
           <button
             onClick={() => window.history.back()}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200"
+            className="bg-gradient-to-r from-primary to-primary-dark hover:shadow-xl hover:shadow-primary/40 text-white font-semibold py-3 px-6 rounded-xl transition-all"
           >
             Go Back
           </button>
@@ -105,34 +108,35 @@ const Profile = () => {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-background-dark pt-24">
+      <Header />
       <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8">
         {/* Profile Header */}
-        <section className="bg-white rounded-lg shadow-sm p-6 mb-6">
+        <section className="bg-surface-dark border border-border-dark rounded-2xl shadow-xl p-6 mb-6">
           <div className="flex flex-col sm:flex-row items-center sm:items-start space-y-4 sm:space-y-0 sm:space-x-6 mb-8">
             {/* Avatar */}
             <div className="flex-shrink-0">
-              <img
-                className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-gray-200"
-                src="https://images.unsplash.com/photo-1754653099086-3bddb9346d37?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxmZWF0dXJlZC1waG90b3MtZmVlZHw0Nnx8fGVufDB8fHx8fA%3D%3D"
-                alt={`${profile?.name} profile`}
-              />
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-accent to-accent/80 flex items-center justify-center shadow-xl">
+                <span className="text-white font-black text-4xl">
+                  {profile?.name?.charAt(0).toUpperCase() || "R"}
+                </span>
+              </div>
             </div>
 
             {/* Profile Info */}
             <div className="flex-1 text-center sm:text-left">
               <h1
-                className="text-xl sm:text-2xl font-bold text-gray-900 mb-2"
+                className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-accent to-accent/80 bg-clip-text text-transparent mb-2"
                 title="Business name"
               >
                 {profile?.name}
               </h1>
               <p
-                className="text-gray-600 text-sm sm:text-base flex items-center justify-center sm:justify-start"
+                className="text-gray-400 text-sm sm:text-base flex items-center justify-center sm:justify-start"
                 title="Address"
               >
                 <svg
-                  className="w-4 h-4 mr-1 text-gray-400"
+                  className="w-4 h-4 mr-1 text-gray-500"
                   fill="currentColor"
                   viewBox="0 0 20 20"
                 >
@@ -154,18 +158,18 @@ const Profile = () => {
             aria-label="Stats"
           >
             <div className="text-center" role="listitem">
-              <span className="block text-xs sm:text-sm text-gray-500 uppercase tracking-wide font-medium mb-1">
+              <span className="block text-xs sm:text-sm text-gray-500 uppercase tracking-wide font-semibold mb-1">
                 Total Meals
               </span>
-              <span className="text-xl sm:text-2xl font-bold text-gray-900">
+              <span className="text-xl sm:text-2xl font-bold text-gray-100">
                 {profile?.totalMeals || 0}
               </span>
             </div>
             <div className="text-center" role="listitem">
-              <span className="block text-xs sm:text-sm text-gray-500 uppercase tracking-wide font-medium mb-1">
+              <span className="block text-xs sm:text-sm text-gray-500 uppercase tracking-wide font-semibold mb-1">
                 Customers Served
               </span>
-              <span className="text-xl sm:text-2xl font-bold text-gray-900">
+              <span className="text-xl sm:text-2xl font-bold text-gray-100">
                 {profile?.customersServed || 0}
               </span>
             </div>
@@ -175,8 +179,8 @@ const Profile = () => {
         {/* Videos Grid */}
         <section aria-label="Videos">
           {videos.length === 0 ? (
-            <div className="bg-white rounded-lg p-12 text-center">
-              <div className="text-gray-400 mb-4">
+            <div className="bg-surface-dark border border-border-dark rounded-2xl p-12 text-center">
+              <div className="text-accent/50 mb-4">
                 <svg
                   className="w-16 h-16 mx-auto"
                   fill="currentColor"
@@ -185,10 +189,10 @@ const Profile = () => {
                   <path d="M2 6a2 2 0 012-2h6l2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
                 </svg>
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-gray-100 mb-2">
                 No Videos Yet
               </h3>
-              <p className="text-gray-600">
+              <p className="text-gray-400">
                 This food partner hasn't uploaded any videos yet.
               </p>
             </div>
@@ -197,7 +201,7 @@ const Profile = () => {
               {videos.map((video, index) => (
                 <div
                   key={video.id || video._id || index}
-                  className="aspect-square bg-gray-200 rounded-md overflow-hidden group cursor-pointer hover:opacity-90 transition-opacity"
+                  className="aspect-square bg-border-dark rounded-lg overflow-hidden group cursor-pointer hover:opacity-90 transition-all hover:shadow-lg"
                 >
                   <video
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"

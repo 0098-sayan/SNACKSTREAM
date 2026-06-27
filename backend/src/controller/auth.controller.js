@@ -169,6 +169,28 @@ function logoutFoodPartner(req, res) {
   });
 }
 
+async function getMe(req, res) {
+  try {
+    // Check if user or food partner is authenticated
+    if (req.user) {
+      return res.status(200).json({
+        user: req.user,
+        type: "user"
+      });
+    }
+    if (req.foodPartner) {
+      return res.status(200).json({
+        user: req.foodPartner,
+        type: "foodPartner"
+      });
+    }
+    return res.status(401).json({ message: "Not authenticated" });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Internal server error" });
+  }
+}
+
 module.exports = {
   registerUser,
   loginUser,
@@ -176,4 +198,5 @@ module.exports = {
   registerFoodPartner,
   loginFoodPartner,
   logoutFoodPartner,
+  getMe,
 };

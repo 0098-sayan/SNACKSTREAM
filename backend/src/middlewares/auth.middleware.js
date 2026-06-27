@@ -45,4 +45,35 @@ async function authUserMiddleware(req, res, next) {
   }
 }
 
-module.exports = { authFoodPartnerMiddleware, authUserMiddleware };
+async function authAnyMiddleware(req, res, next) {
+  const token = req.cookies.token;
+  if (!token) {
+    return next();
+  }
+  
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    
+    // Try user first
+    const user = await userModel.findById(decoded.id);
+    if (user) {
+      req.user = user;
+      return next();
+    }
+    
+    // Try food partner
+    const foodPartner = await foodPartnerModel.findById(decoded.id);
+    if (foodPartner) {
+      req.foodPartner = foodPartner;
+      return next();
+    }
+    
+    // If neither, just continue
+    next();
+  } catch (error) {
+    // Invalid token, just continue
+    next();
+  }
+}
+
+module.exports = { authFoodPartnerMiddleware, authUserMiddleware, authAnyMiddleware };

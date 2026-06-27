@@ -33,5 +33,6 @@ router.get(
   foodController.getSaveFood
 );
 
-router.get("/", authMiddleware.authUserMiddleware, foodController.getFoodItems);
+// Public route - no auth required to view videos
+router.get("/", foodController.getFoodItems);
 module.exports = router;

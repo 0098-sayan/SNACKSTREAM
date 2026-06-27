@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import Header from "../../components/Header";
 
 const CreateFood = () => {
   const [name, setName] = useState("");
@@ -91,14 +92,15 @@ const CreateFood = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 py-6 px-4 sm:py-12 sm:px-6 lg:px-8">
-      <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-sm p-6 sm:p-8">
+    <div className="min-h-screen bg-background-dark py-6 px-4 sm:py-12 sm:px-6 lg:px-8 pt-24">
+      <Header />
+      <div className="max-w-2xl mx-auto bg-surface-dark border border-border-dark rounded-2xl shadow-2xl p-6 sm:p-8">
         {/* Header */}
         <header className="text-center mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
+          <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-accent to-accent/80 bg-clip-text text-transparent mb-2">
             Create Food
           </h1>
-          <p className="text-gray-600 text-sm sm:text-base">
+          <p className="text-gray-400 text-sm sm:text-base">
             Upload a short video, give it a name, and add a description.
           </p>
         </header>
@@ -108,7 +110,7 @@ const CreateFood = () => {
           <div className="space-y-2">
             <label
               htmlFor="foodVideo"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-semibold text-gray-300"
             >
               Food Video
             </label>
@@ -124,7 +126,7 @@ const CreateFood = () => {
 
             {/* Drop Zone */}
             <div
-              className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="border-2 border-dashed border-border-dark rounded-xl p-8 text-center hover:border-accent transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent"
               role="button"
               tabIndex={0}
               onClick={openFileDialog}
@@ -138,9 +140,9 @@ const CreateFood = () => {
               onDragOver={onDragOver}
             >
               <div className="space-y-4">
-                <div className="text-gray-400">
+                <div className="text-accent">
                   <svg
-                    className="w-8 h-8 mx-auto"
+                    className="w-10 h-10 mx-auto"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -159,7 +161,7 @@ const CreateFood = () => {
                   </svg>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-gray-700 font-medium">
+                  <p className="text-gray-200 font-medium">
                     <span className="font-semibold">Tap to upload</span> or drag
                     and drop
                   </p>
@@ -172,7 +174,7 @@ const CreateFood = () => {
 
             {/* File Error */}
             {fileError && (
-              <p className="text-red-600 text-sm mt-2" role="alert">
+              <p className="text-red-400 text-sm mt-2 font-semibold" role="alert">
                 {fileError}
               </p>
             )}
@@ -180,11 +182,11 @@ const CreateFood = () => {
             {/* File Chip */}
             {videoFile && (
               <div
-                className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4"
+                className="bg-accent/10 border border-accent/30 rounded-xl p-4 mt-4"
                 aria-live="polite"
               >
                 <div className="flex items-center space-x-3">
-                  <div className="text-blue-600">
+                  <div className="text-accent">
                     <svg
                       className="w-5 h-5"
                       fill="currentColor"
@@ -195,7 +197,7 @@ const CreateFood = () => {
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate">
+                    <p className="text-sm font-medium text-gray-100 truncate">
                       {videoFile.name}
                     </p>
                     <p className="text-xs text-gray-500">
@@ -205,14 +207,14 @@ const CreateFood = () => {
                   <div className="flex space-x-2">
                     <button
                       type="button"
-                      className="text-blue-600 hover:text-blue-800 text-sm font-medium transition-colors"
+                      className="text-accent hover:text-accent/80 text-sm font-semibold transition-colors"
                       onClick={openFileDialog}
                     >
                       Change
                     </button>
                     <button
                       type="button"
-                      className="text-red-600 hover:text-red-800 text-sm font-medium transition-colors"
+                      className="text-red-400 hover:text-red-300 text-sm font-semibold transition-colors"
                       onClick={() => {
                         setVideoFile(null);
                         setFileError("");
@@ -229,10 +231,10 @@ const CreateFood = () => {
           {/* Video Preview */}
           {videoURL && (
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-semibold text-gray-300">
                 Preview
               </label>
-              <div className="bg-black rounded-lg overflow-hidden max-w-sm mx-auto">
+              <div className="bg-black rounded-xl overflow-hidden max-w-sm mx-auto shadow-xl">
                 <video
                   className="w-full h-auto"
                   src={videoURL}
@@ -248,7 +250,7 @@ const CreateFood = () => {
           <div className="space-y-2">
             <label
               htmlFor="foodName"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-semibold text-gray-300"
             >
               Name
             </label>
@@ -259,7 +261,8 @@ const CreateFood = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base transition-colors"
+              disabled={isSubmitting}
+              className="w-full px-4 py-3 bg-border-dark/30 border border-border-dark rounded-xl placeholder-gray-500 text-white focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-base transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -267,7 +270,7 @@ const CreateFood = () => {
           <div className="space-y-2">
             <label
               htmlFor="foodDesc"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-semibold text-gray-300"
             >
               Description
             </label>
@@ -277,7 +280,8 @@ const CreateFood = () => {
               placeholder="Write a short description: ingredients, taste, spice level, etc."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base transition-colors resize-vertical"
+              disabled={isSubmitting}
+              className="w-full px-4 py-3 bg-border-dark/30 border border-border-dark rounded-xl placeholder-gray-500 text-white focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-base transition-all resize-vertical disabled:opacity-60 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -286,12 +290,12 @@ const CreateFood = () => {
             <button
               type="submit"
               disabled={isDisabled}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium py-3 px-4 rounded-md transition-colors duration-200 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className="w-full bg-gradient-to-r from-accent to-accent/80 hover:shadow-xl hover:shadow-accent/40 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 px-4 rounded-xl transition-all duration-300 text-base"
             >
               {isSubmitting ? (
                 <span className="flex items-center justify-center space-x-2">
                   <svg
-                    className="animate-spin h-4 w-4"
+                    className="animate-spin h-5 w-5"
                     fill="none"
                     viewBox="0 0 24 24"
                   >
