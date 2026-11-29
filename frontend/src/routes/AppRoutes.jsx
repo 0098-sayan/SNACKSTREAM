@@ -1,45 +1,88 @@
-import React from 'react'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
-import UserRegister from '../pages/auth/UserRegister';
-import UserLogin from '../pages/auth/UserLogin';
-import ChooseRegister from '../pages/auth/ChooseRegister';
-import FoodPartnerRegister from '../pages/auth/FoodPartnerRegister';
-import FoodPartnerLogin from '../pages/auth/FoodPartnerLogin';
-import Home from '../pages/general/Home';
-import BottomNav from '../components/BottomNav';
-import Saved from '../pages/general/Saved';
-import CreateFood from '../pages/food-partner/CreateFood';
-import Profile from '../pages/food-partner/Profile';
-import ProtectedRoute from '../components/ProtectedRoute';
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import AppLayout from "../layouts/AppLayout";
+import ProtectedRoute, { GuestRoute } from "../components/ProtectedRoute";
+import { FullPageLoader } from "../components/ui";
+import { ROLES } from "../contexts/AuthContext";
+import ScrollToTop from "../components/ScrollToTop";
 
-function AppRoutes() {
+const Home = lazy(() => import("../pages/general/Home"));
+const Explore = lazy(() => import("../pages/general/Explore"));
+const Watch = lazy(() => import("../pages/general/Watch"));
+const Saved = lazy(() => import("../pages/general/Saved"));
+const Account = lazy(() => import("../pages/general/Account"));
+const NotFound = lazy(() => import("../pages/general/NotFound"));
+const Profile = lazy(() => import("../pages/food-partner/Profile"));
+const Dashboard = lazy(() => import("../pages/food-partner/Dashboard"));
+const CreateFood = lazy(() => import("../pages/food-partner/CreateFood"));
+const ChooseRegister = lazy(() => import("../pages/auth/ChooseRegister"));
+const UserLogin = lazy(() => import("../pages/auth/UserLogin"));
+const UserRegister = lazy(() => import("../pages/auth/UserRegister"));
+const FoodPartnerLogin = lazy(() => import("../pages/auth/FoodPartnerLogin"));
+const FoodPartnerRegister = lazy(() => import("../pages/auth/FoodPartnerRegister"));
+
+const guest = (el) => <GuestRoute>{el}</GuestRoute>;
+
+export default function AppRoutes() {
   return (
-     <Router>
-            <Routes>
-                <Route path="/register" element={<ChooseRegister />} />
-                <Route path="/user/register" element={<UserRegister />} />
-                <Route path="/user/login" element={<UserLogin />} />
-                <Route path="/food-partner/register" element={<FoodPartnerRegister />} />
-                <Route path="/food-partner/login" element={<FoodPartnerLogin />} />
-                <Route path="/" element={
-                    <ProtectedRoute>
-                        <><Home /><BottomNav /></>
-                    </ProtectedRoute>
-                } />
-                <Route path="/saved" element={
-                    <ProtectedRoute>
-                        <><Saved /><BottomNav /></>
-                    </ProtectedRoute>
-                } />
-                <Route path="/create-food" element={<CreateFood />} />
-                <Route path="/food-partner/:id" element={
-                    <ProtectedRoute>
-                        <Profile />
-                    </ProtectedRoute>
-                } />
-            </Routes>
-        </Router>
-  )
-}
+    <BrowserRouter>
+      <ScrollToTop />
+      <Suspense fallback={<FullPageLoader />}>
+        <Routes>
+          {/* Auth */}
+          <Route path="/register" element={guest(<ChooseRegister />)} />
+          <Route path="/user/register" element={guest(<UserRegister />)} />
+          <Route path="/user/login" element={guest(<UserLogin />)} />
+          <Route path="/food-partner/register" element={guest(<FoodPartnerRegister />)} />
+          <Route path="/food-partner/login" element={guest(<FoodPartnerLogin />)} />
 
-export default AppRoutes
+          <Route element={<AppLayout />}>
+            {/* Public */}
+            <Route index element={<Home />} />
+            <Route path="/explore" element={<Explore />} />
+            <Route path="/watch/:id" element={<Watch />} />
+            <Route path="/food-partner/:id" element={<Profile />} />
+
+            {/* Customers */}
+            <Route
+              path="/saved"
+              element={
+                <ProtectedRoute role={ROLES.USER}>
+                  <Saved />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/account"
+              element={
+                <ProtectedRoute role={ROLES.USER}>
+                  <Account />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Food partners */}
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute role={ROLES.PARTNER}>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/create-food"
+              element={
+                <ProtectedRoute role={ROLES.PARTNER}>
+                  <CreateFood />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}

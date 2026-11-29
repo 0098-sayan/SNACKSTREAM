@@ -1,202 +1,99 @@
+const bcrypt = require("bcryptjs");
 const userModel = require("../models/user.model");
 const foodPartnerModel = require("../models/foodpartner.model");
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+const { ApiError, asyncHandler } = require("../utils/http");
+const { validate, rules } = require("../validators");
+const { ROLES, setAuthCookie, clearAuthCookie } = require("../middlewares/auth.middleware");
 
-async function registerUser(req, res) {
-  const { fullName, email, password } = req.body;
-  const isUserAlreadyExist = await userModel.findOne({ email });
-  if (isUserAlreadyExist) {
-    return res.status(400).json({
-      message: "user already exists",
-    });
+const SALT_ROUNDS = 10;
+const INVALID_CREDENTIALS = "Invalid email or password";
+
+const registerUser = asyncHandler(async (req, res) => {
+  const { fullName, email, password } = validate(req.body, rules.userRegister);
+
+  if (await userModel.exists({ email })) {
+    throw new ApiError(409, "An account with this email already exists");
   }
-  const hashedPassword = await bcrypt.hash(password, 10);
 
   const user = await userModel.create({
     fullName,
     email,
-    password: hashedPassword,
+    password: await bcrypt.hash(password, SALT_ROUNDS),
   });
 
-  const token = jwt.sign(
-    {
-      id: user._id,
-    },
-    process.env.JWT_SECRET
-  );
+  setAuthCookie(res, user._id, ROLES.USER);
+  res.status(201).json({ message: "Account created", type: ROLES.USER, user: user.toPublic() });
+});
 
-  res.cookie("token", token);
-
-  res.status(201).json({
-    message: "user created successfully",
-    user: {
-      _id: user._id,
-      email: user.email,
-      fullName: user.fullName,
-    },
-  });
-}
-
-async function loginUser(req, res) {
-  const { email, password } = req.body;
-
-  const user = await userModel.findOne({ email });
-
-  if (!user) {
-    return res.status(400).json({
-      message: "invald email or password",
-    });
+const loginUser = asyncHandler(async (req, res) => {
+  const { email, password } = validate(req.body, rules.login);
+  const user = await userModel.findOne({ email }).select("+password");
+  if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
+    throw new ApiError(401, INVALID_CREDENTIALS);
   }
+  setAuthCookie(res, user._id, ROLES.USER);
+  res.status(200).json({ message: "Logged in", type: ROLES.USER, user: user.toPublic() });
+});
 
-  const isPasswordValid = await bcrypt.compare(password, user.password);
+const registerFoodPartner = asyncHandler(async (req, res) => {
+  const data = validate(req.body, rules.partnerRegister);
 
-  if (!isPasswordValid) {
-    return res.status(400).json({
-      message: "invald email or password",
-    });
+  if (await foodPartnerModel.exists({ email: data.email })) {
+    throw new ApiError(409, "An account with this email already exists");
   }
-  const token = jwt.sign(
-    {
-      id: user._id,
-    },
-    process.env.JWT_SECRET
-  );
-
-  res.cookie("token", token);
-
-  res.status(200).json({
-    message: "user logged in successfully",
-    user: {
-      _id: user._id,
-      email: user.email,
-      fullName: user.fullName,
-    },
-  });
-}
-
-function logoutUser(req, res) {
-  res.clearCookie("token");
-  res.status(200).json({
-    message: "user logout successfully",
-  });
-}
-
-async function registerFoodPartner(req, res) {
-  const { name, email, password, phone, address, contactName } = req.body;
-
-  const isAccountAlreadyExists = await foodPartnerModel.findOne({ email });
-
-  if (isAccountAlreadyExists) {
-    return res.status(400).json({
-      message: "User already exists",
-    });
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 10);
 
   const foodPartner = await foodPartnerModel.create({
-    name,
-    email,
-    password: hashedPassword,
-    phone,
-    address,
-    contactName,
+    ...data,
+    password: await bcrypt.hash(data.password, SALT_ROUNDS),
   });
 
-  const token = jwt.sign(
-    {
-      id: foodPartner._id,
-    },
-    process.env.JWT_SECRET
-  );
-  res.cookie("token", token);
-
+  setAuthCookie(res, foodPartner._id, ROLES.PARTNER);
+  const pub = foodPartner.toPublic({ includePrivate: true });
   res.status(201).json({
-    message: "Foodpartner created successfully",
-    foodPartner: {
-      _id: foodPartner._id,
-      email: foodPartner.email,
-      name: foodPartner.name,
-      address: foodPartner.address,
-      contactName: foodPartner.contactName,
-      phone: foodPartner.phone,
-    },
+    message: "Food partner account created",
+    type: ROLES.PARTNER,
+    foodPartner: pub,
+    user: pub,
   });
+});
+
+const loginFoodPartner = asyncHandler(async (req, res) => {
+  const { email, password } = validate(req.body, rules.login);
+  const foodPartner = await foodPartnerModel.findOne({ email }).select("+password");
+  if (
+    !foodPartner ||
+    !foodPartner.password ||
+    !(await bcrypt.compare(password, foodPartner.password))
+  ) {
+    throw new ApiError(401, INVALID_CREDENTIALS);
+  }
+  setAuthCookie(res, foodPartner._id, ROLES.PARTNER);
+  const pub = foodPartner.toPublic({ includePrivate: true });
+  res.status(200).json({ message: "Logged in", type: ROLES.PARTNER, foodPartner: pub, user: pub });
+});
+
+function logout(req, res) {
+  clearAuthCookie(res);
+  res.status(200).json({ message: "Logged out" });
 }
 
-async function loginFoodPartner(req, res) {
-  const { email, password } = req.body;
-
-  const foodPartner = await foodPartnerModel.findOne({ email });
-
-  if (!foodPartner) {
-    return res.status(400).json({
-      message: "invald email or password",
+function getMe(req, res) {
+  if (req.user) return res.json({ type: ROLES.USER, user: req.user.toPublic() });
+  if (req.foodPartner) {
+    return res.json({
+      type: ROLES.PARTNER,
+      user: req.foodPartner.toPublic({ includePrivate: true }),
     });
   }
-
-  const isPasswordValid = await bcrypt.compare(password, foodPartner.password);
-
-  if (!isPasswordValid) {
-    return res.status(400).json({
-      message: "invald email or password",
-    });
-  }
-  const token = jwt.sign(
-    {
-      id: foodPartner._id,
-    },
-    process.env.JWT_SECRET
-  );
-
-  res.cookie("token", token);
-
-  res.status(200).json({
-    message: "Foodpartner logged in successfully",
-    foodPartner: {
-      _id: foodPartner._id,
-      email: foodPartner.email,
-      name: foodPartner.name,
-    },
-  });
-}
-
-function logoutFoodPartner(req, res) {
-  res.clearCookie("token");
-  res.status(200).json({
-    message: "FoodPartner logout successfully",
-  });
-}
-
-async function getMe(req, res) {
-  try {
-    // Check if user or food partner is authenticated
-    if (req.user) {
-      return res.status(200).json({
-        user: req.user,
-        type: "user"
-      });
-    }
-    if (req.foodPartner) {
-      return res.status(200).json({
-        user: req.foodPartner,
-        type: "foodPartner"
-      });
-    }
-    return res.status(401).json({ message: "Not authenticated" });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: "Internal server error" });
-  }
+  // Guests get a 200 with no user so the client doesn't log an error on every page load.
+  res.json({ type: null, user: null });
 }
 
 module.exports = {
   registerUser,
   loginUser,
-  logoutUser,
   registerFoodPartner,
   loginFoodPartner,
-  logoutFoodPartner,
+  logout,
   getMe,
 };

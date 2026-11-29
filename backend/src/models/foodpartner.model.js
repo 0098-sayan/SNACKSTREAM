@@ -1,33 +1,28 @@
 const mongoose = require("mongoose");
 
-const foodPartnerSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
+const foodPartnerSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    contactName: { type: String, required: true, trim: true, maxlength: 60 },
+    phone: { type: String, required: true, trim: true, maxlength: 20 },
+    address: { type: String, required: true, trim: true, maxlength: 200 },
+    bio: { type: String, trim: true, maxlength: 300, default: "" },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true, select: false },
   },
-  contactName: {
-    type: String,
-    required: true,
-  },
-  phone: {
-    type: String,
-    required: true,
-  },
-  address: {
-    type: String,
-    required: true,
-  },
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-  },
-  password: {
-    type: String,
-    password: true,
-  },
-});
+  { timestamps: true }
+);
 
-const foodPartnerModel = mongoose.model("foodpartner", foodPartnerSchema);
+foodPartnerSchema.methods.toPublic = function toPublic({ includePrivate = false } = {}) {
+  const base = {
+    _id: this._id,
+    name: this.name,
+    address: this.address,
+    bio: this.bio,
+    contactName: this.contactName,
+    createdAt: this.createdAt,
+  };
+  return includePrivate ? { ...base, email: this.email, phone: this.phone } : base;
+};
 
-module.exports = foodPartnerModel;
+module.exports = mongoose.model("foodpartner", foodPartnerSchema);

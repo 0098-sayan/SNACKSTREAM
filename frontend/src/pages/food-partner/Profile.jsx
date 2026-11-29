@@ -1,224 +1,137 @@
-import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
-import axios from "axios";
-import Header from "../../components/Header";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { partnerApi, getErrorMessage } from "../../lib/api";
+import { formatCount } from "../../lib/format";
+import { useAuth } from "../../contexts/AuthContext";
+import FoodGrid, { FoodGridSkeleton } from "../../components/FoodGrid";
+import { Avatar, EmptyState, Icon } from "../../components/ui";
 
-const Profile = () => {
+export default function Profile() {
   const { id } = useParams();
+  const { user, isPartner } = useAuth();
   const [profile, setProfile] = useState(null);
-  const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
+  const isOwner = isPartner && user?._id === id;
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        setLoading(true);
-        const response = await axios.get(
-          `http://localhost:3000/api/food-partner/${id}`,
-          {
-            withCredentials: true,
-          }
-        );
-        setProfile(response.data.foodPartner);
-        setVideos(response.data.foodPartner.foodItems);
-        setError(null);
-      } catch (err) {
-        console.error("Error fetching profile:", err);
-        setError("Failed to load profile. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (id) {
-      fetchProfile();
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const { data } = await partnerApi.get(id);
+      setProfile(data.foodPartner);
+    } catch (err) {
+      setError(err.response?.status === 404 || err.response?.status === 400 ? "notfound" : getErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
   }, [id]);
 
-  // Loading State
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background-dark animate-pulse pt-24">
-        <Header />
-        <div className="max-w-4xl mx-auto px-4 py-8">
-          {/* Header Skeleton */}
-          <div className="bg-surface-dark border border-border-dark rounded-2xl p-6 mb-6">
-            <div className="flex items-center space-x-4 mb-6">
-              <div className="w-20 h-20 bg-border-dark rounded-full"></div>
-              <div className="flex-1 space-y-2">
-                <div className="h-6 bg-border-dark rounded w-48"></div>
-                <div className="h-4 bg-border-dark rounded w-32"></div>
-              </div>
-            </div>
-            <div className="flex space-x-8">
-              <div className="text-center">
-                <div className="h-4 bg-border-dark rounded w-16 mb-1"></div>
-                <div className="h-6 bg-border-dark rounded w-12"></div>
-              </div>
-              <div className="text-center">
-                <div className="h-4 bg-border-dark rounded w-20 mb-1"></div>
-                <div className="h-6 bg-border-dark rounded w-12"></div>
-              </div>
-            </div>
-          </div>
-          {/* Grid Skeleton */}
-          <div className="grid grid-cols-3 gap-1">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="aspect-square bg-border-dark rounded"></div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  // Error State
   if (error) {
     return (
-      <div className="min-h-screen bg-background-dark flex items-center justify-center px-4 pt-24">
-        <Header />
-        <div className="text-center space-y-4">
-          <div className="text-red-400 text-6xl mb-4">
-            <svg
-              className="w-16 h-16 mx-auto"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-          <h2 className="text-gray-100 text-xl font-semibold">
-            Profile Not Found
-          </h2>
-          <p className="text-gray-400 text-base max-w-md">{error}</p>
-          <button
-            onClick={() => window.history.back()}
-            className="bg-gradient-to-r from-primary to-primary-dark hover:shadow-xl hover:shadow-primary/40 text-white font-semibold py-3 px-6 rounded-xl transition-all"
-          >
-            Go Back
-          </button>
-        </div>
+      <div className="flex min-h-[70vh] items-center justify-center">
+        <EmptyState
+          icon="store"
+          title={error === "notfound" ? "Store not found" : "Couldn't load store"}
+          message={error === "notfound" ? "This kitchen may no longer be on SnackStream." : error}
+          action={
+            error === "notfound" ? (
+              <Link to="/" className="btn-primary">Back to feed</Link>
+            ) : (
+              <button onClick={load} className="btn-secondary">Try again</button>
+            )
+          }
+        />
       </div>
     );
   }
 
+  const stats = profile?.stats || {};
+  const mapsUrl = profile?.address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address)}`
+    : null;
+
   return (
-    <main className="min-h-screen bg-background-dark pt-24">
-      <Header />
-      <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8">
-        {/* Profile Header */}
-        <section className="bg-surface-dark border border-border-dark rounded-2xl shadow-xl p-6 mb-6">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start space-y-4 sm:space-y-0 sm:space-x-6 mb-8">
-            {/* Avatar */}
-            <div className="flex-shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-accent to-accent/80 flex items-center justify-center shadow-xl">
-                <span className="text-white font-black text-4xl">
-                  {profile?.name?.charAt(0).toUpperCase() || "R"}
-                </span>
-              </div>
-            </div>
-
-            {/* Profile Info */}
-            <div className="flex-1 text-center sm:text-left">
-              <h1
-                className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-accent to-accent/80 bg-clip-text text-transparent mb-2"
-                title="Business name"
-              >
-                {profile?.name}
-              </h1>
-              <p
-                className="text-gray-400 text-sm sm:text-base flex items-center justify-center sm:justify-start"
-                title="Address"
-              >
-                <svg
-                  className="w-4 h-4 mr-1 text-gray-500"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                {profile?.address}
-              </p>
+    <div className="mx-auto max-w-5xl px-4 py-6">
+      <section className="card relative overflow-hidden p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-primary/15 blur-3xl" />
+        {loading ? (
+          <div className="flex items-center gap-5">
+            <div className="skeleton h-20 w-20 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <div className="skeleton h-6 w-48 rounded" />
+              <div className="skeleton h-4 w-64 rounded" />
             </div>
           </div>
-
-          {/* Stats */}
-          <div
-            className="flex justify-center sm:justify-start space-x-8 sm:space-x-12"
-            role="list"
-            aria-label="Stats"
-          >
-            <div className="text-center" role="listitem">
-              <span className="block text-xs sm:text-sm text-gray-500 uppercase tracking-wide font-semibold mb-1">
-                Total Meals
-              </span>
-              <span className="text-xl sm:text-2xl font-bold text-gray-100">
-                {profile?.totalMeals || 0}
-              </span>
-            </div>
-            <div className="text-center" role="listitem">
-              <span className="block text-xs sm:text-sm text-gray-500 uppercase tracking-wide font-semibold mb-1">
-                Customers Served
-              </span>
-              <span className="text-xl sm:text-2xl font-bold text-gray-100">
-                {profile?.customersServed || 0}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* Videos Grid */}
-        <section aria-label="Videos">
-          {videos.length === 0 ? (
-            <div className="bg-surface-dark border border-border-dark rounded-2xl p-12 text-center">
-              <div className="text-accent/50 mb-4">
-                <svg
-                  className="w-16 h-16 mx-auto"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
+        ) : (
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+            <Avatar name={profile.name} size={84} className="ring-4 ring-surface-2" />
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{profile.name}</h1>
+              {mapsUrl && (
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-muted hover:text-white"
                 >
-                  <path d="M2 6a2 2 0 012-2h6l2 2h6a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
-                </svg>
+                  <Icon name="pin" size={16} /> {profile.address}
+                </a>
+              )}
+              {profile.bio && <p className="mt-3 max-w-xl text-sm text-white/80">{profile.bio}</p>}
+              {isOwner && profile.phone && (
+                <p className="mt-2 text-xs text-muted">Contact: {profile.contactName} · {profile.phone}</p>
+              )}
+            </div>
+            {isOwner && (
+              <div className="flex gap-2">
+                <Link to="/dashboard" className="btn-secondary">
+                  <Icon name="chart" size={18} /> Dashboard
+                </Link>
+                <Link to="/create-food" className="btn-primary">
+                  <Icon name="plus" size={18} /> Upload
+                </Link>
               </div>
-              <h3 className="text-lg font-medium text-gray-100 mb-2">
-                No Videos Yet
-              </h3>
-              <p className="text-gray-400">
-                This food partner hasn't uploaded any videos yet.
-              </p>
+            )}
+          </div>
+        )}
+
+        <dl className="relative mt-6 grid grid-cols-3 gap-3 border-t border-line pt-5 text-center sm:max-w-md sm:text-left">
+          {[
+            ["Dishes", stats.totalMeals],
+            ["Likes", stats.totalLikes],
+            ["Views", stats.totalViews],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dd className="text-xl font-bold">{loading ? "–" : formatCount(value)}</dd>
+              <dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
             </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-1 sm:gap-2">
-              {videos.map((video, index) => (
-                <div
-                  key={video.id || video._id || index}
-                  className="aspect-square bg-border-dark rounded-lg overflow-hidden group cursor-pointer hover:opacity-90 transition-all hover:shadow-lg"
-                >
-                  <video
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                    src={video.video}
-                    muted
-                    preload="metadata"
-                    onMouseEnter={(e) => e.target.play()}
-                    onMouseLeave={(e) => e.target.pause()}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+          ))}
+        </dl>
+      </section>
+
+      <section className="mt-8" aria-label="Videos">
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+          <Icon name="grid" size={20} /> Menu videos
+        </h2>
+        {loading ? (
+          <FoodGridSkeleton />
+        ) : profile.foodItems.length === 0 ? (
+          <div className="card">
+            <EmptyState
+              title="No videos yet"
+              message={isOwner ? "Upload your first dish to start reaching customers." : "This kitchen hasn't posted any dishes yet."}
+              action={isOwner && <Link to="/create-food" className="btn-primary">Upload a video</Link>}
+            />
+          </div>
+        ) : (
+          <FoodGrid items={profile.foodItems} />
+        )}
+      </section>
+    </div>
   );
-};
-
-export default Profile;
+}

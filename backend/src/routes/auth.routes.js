@@ -1,20 +1,35 @@
 const express = require("express");
+const rateLimit = require("express-rate-limit");
+const env = require("../config/env");
 const authController = require("../controller/auth.controller");
-const authMiddleware = require("../middlewares/auth.middleware");
+const { authAnyMiddleware } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
 
-//User auth apis
-router.post("/user/register", authController.registerUser);
-router.post("/user/login", authController.loginUser);
-router.get("/user/logout", authController.logoutUser);
+// Throttle credential endpoints against brute force.
+const credentialLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.AUTH_RATE_LIMIT,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many attempts, please try again in a few minutes" },
+  skip: () => env.isTest,
+});
 
-//FoodPartner auth apis
-router.post("/food-partner/register", authController.registerFoodPartner);
-router.post("/food-partner/login", authController.loginFoodPartner);
-router.get("/food-partner/logout", authController.logoutFoodPartner);
+// User auth
+router.post("/user/register", credentialLimiter, authController.registerUser);
+router.post("/user/login", credentialLimiter, authController.loginUser);
 
-// Get current user
-router.get("/me", authMiddleware.authAnyMiddleware, authController.getMe);
+// Food partner auth
+router.post("/food-partner/register", credentialLimiter, authController.registerFoodPartner);
+router.post("/food-partner/login", credentialLimiter, authController.loginFoodPartner);
+
+// Logout (POST is preferred; GET kept for backwards compatibility)
+router.post("/logout", authController.logout);
+router.get("/user/logout", authController.logout);
+router.get("/food-partner/logout", authController.logout);
+
+// Current session
+router.get("/me", authAnyMiddleware, authController.getMe);
 
 module.exports = router;
