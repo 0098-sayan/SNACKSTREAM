@@ -2,24 +2,15 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
-    fullName: {
-      type: String,
-      required: true,
-    },
-    email: {
-      type: String,
-      required: true,
-      unique: true,
-    },
-    password: {
-      type: String,
-    },
+    fullName: { type: String, required: true, trim: true, maxlength: 60 },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true, select: false },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-const userModel = mongoose.model("user", userSchema);
+userSchema.methods.toPublic = function toPublic() {
+  return { _id: this._id, fullName: this.fullName, email: this.email, createdAt: this.createdAt };
+};
 
-module.exports = userModel;
+module.exports = mongoose.model("user", userSchema);

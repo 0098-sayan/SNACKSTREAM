@@ -1,38 +1,35 @@
 const express = require("express");
 const foodController = require("../controller/food.controller");
-const authMiddleware = require("../middlewares/auth.middleware");
-const multer = require("multer");
+const {
+  authAnyMiddleware,
+  authUserMiddleware,
+  authFoodPartnerMiddleware,
+} = require("../middlewares/auth.middleware");
+const { videoUpload } = require("../middlewares/upload.middleware");
+
 const router = express.Router();
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-});
+// Feed & discovery (public; viewer state is added when logged in)
+router.get("/", authAnyMiddleware, foodController.getFoodItems);
+router.get("/categories", foodController.getCategories);
 
-router.post(
-  "/",
-  authMiddleware.authFoodPartnerMiddleware,
-  upload.single("Video"),
-  foodController.createFood
-);
+// Likes & saves (users)
+router.post("/like", authUserMiddleware, foodController.likeFood);
+router.post("/save", authUserMiddleware, foodController.saveFood);
+router.get("/save", authUserMiddleware, foodController.getSaveFood);
 
-router.post(
-  "/like",
-  authMiddleware.authUserMiddleware,
-  foodController.likeFood
-);
+// Comments
+router.delete("/comments/:commentId", authUserMiddleware, foodController.deleteComment);
+router.get("/:id/comments", foodController.getComments);
+router.post("/:id/comments", authUserMiddleware, foodController.addComment);
 
-router.post(
-  "/save",
-  authMiddleware.authUserMiddleware,
-  foodController.saveFood
-);
+// Views
+router.post("/:id/view", foodController.recordView);
 
-router.get(
-  "/save",
-  authMiddleware.authUserMiddleware,
-  foodController.getSaveFood
-);
+// Food CRUD (partners manage their own items)
+router.post("/", authFoodPartnerMiddleware, videoUpload, foodController.createFood);
+router.get("/:id", authAnyMiddleware, foodController.getFoodById);
+router.patch("/:id", authFoodPartnerMiddleware, foodController.updateFood);
+router.delete("/:id", authFoodPartnerMiddleware, foodController.deleteFood);
 
-// Public route - no auth required to view videos
-router.get("/", foodController.getFoodItems);
 module.exports = router;

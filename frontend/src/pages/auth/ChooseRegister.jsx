@@ -1,64 +1,52 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom";
+import AuthLayout from "../../layouts/AuthLayout";
+import { Icon } from "../../components/ui";
 
-const ChooseRegister = () => {
+const OPTIONS = [
+  {
+    to: "/user/register",
+    icon: "heart",
+    title: "I'm hungry",
+    text: "Watch, like and save dishes from kitchens near you.",
+  },
+  {
+    to: "/food-partner/register",
+    icon: "store",
+    title: "I run a kitchen",
+    text: "Upload videos of your dishes and grow your audience.",
+  },
+];
+
+export default function ChooseRegister() {
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full glass rounded-3xl shadow-2xl p-8" role="region" aria-labelledby="choose-register-title">
-        {/* Logo */}
-        <header className="text-center mb-8">
-          <div className="w-20 h-20 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-violet to-amber flex items-center justify-center shadow-xl shadow-violet/40">
-            <span className="text-white font-black text-4xl">🍕</span>
-          </div>
-          <h1 id="choose-register-title" className="text-3xl font-black bg-gradient-to-r from-violet to-amber bg-clip-text text-transparent mb-2">
-            Join SnackStream
-          </h1>
-          <p className="text-gray-400 text-base">
-            Pick how you want to join the platform
-          </p>
-        </header>
-        
-        <div className="flex flex-col gap-4">
-          <Link 
-            to="/user/register" 
-            className="group w-full bg-gradient-to-r from-violet to-violet-light hover:shadow-xl hover:shadow-violet/40 text-white font-bold py-4 px-6 rounded-2xl transition-all duration-300 text-center flex items-center justify-center gap-3"
+    <AuthLayout
+      title="Join SnackStream"
+      subtitle="How will you be using SnackStream?"
+      footer={
+        <p>
+          Already have an account?{" "}
+          <Link to="/user/login" className="font-semibold text-white hover:text-primary">Sign in</Link>
+        </p>
+      }
+    >
+      <div className="space-y-3">
+        {OPTIONS.map((o) => (
+          <Link
+            key={o.to}
+            to={o.to}
+            className="card group flex items-center gap-4 p-5 transition-colors hover:border-primary/50 hover:bg-surface-2"
           >
-            <span className="text-xl">👤</span>
-            I'm a Food Lover
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              <Icon name={o.icon} size={24} />
+            </span>
+            <span className="flex-1">
+              <span className="block font-bold">{o.title}</span>
+              <span className="block text-sm text-muted">{o.text}</span>
+            </span>
+            <Icon name="back" size={18} className="rotate-180 text-muted transition-transform group-hover:translate-x-1" />
           </Link>
-          
-          <Link 
-            to="/food-partner/register" 
-            className="group w-full glass hover:bg-white/10 text-white font-bold py-4 px-6 rounded-2xl border border-white/10 transition-all duration-300 text-center flex items-center justify-center gap-3"
-          >
-            <span className="text-xl">🍽️</span>
-            I'm a Food Partner
-          </Link>
-        </div>
-        
-        <div className="text-center mt-10 space-y-4">
-          <p className="text-base text-gray-400">
-            Already have an account?
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link 
-              to="/user/login" 
-              className="text-violet hover:text-violet-light font-bold text-base transition-colors"
-            >
-              Sign in as User
-            </Link>
-            <span className="text-gray-600 hidden sm:block">•</span>
-            <Link 
-              to="/food-partner/login" 
-              className="text-amber hover:text-amber-light font-bold text-base transition-colors"
-            >
-              Sign in as Partner
-            </Link>
-          </div>
-        </div>
+        ))}
       </div>
-    </div>
+    </AuthLayout>
   );
-};
-
-export default ChooseRegister;
+}

@@ -1,17 +1,25 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import axios from "axios";
-import { useNavigate } from "react-router-dom";
-import Header from "../../components/Header";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { foodApi, getErrorMessage, getFieldErrors } from "../../lib/api";
+import { useToast } from "../../contexts/ToastContext";
+import { Field, FormError, TextArea } from "../../components/Form";
+import { Icon } from "../../components/ui";
 
-const CreateFood = () => {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+const MAX_MB = 100;
+const SUGGESTED = ["Burgers", "Pizza", "Biryani", "Desserts", "Street food", "Healthy", "Drinks"];
+
+export default function CreateFood() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const fileInputRef = useRef(null);
+  const [form, setForm] = useState({ name: "", description: "", price: "", category: "" });
   const [videoFile, setVideoFile] = useState(null);
   const [videoURL, setVideoURL] = useState("");
-  const [fileError, setFileError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const fileInputRef = useRef(null);
-  const navigate = useNavigate();
+  const [dragging, setDragging] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
 
   useEffect(() => {
     if (!videoFile) {
@@ -23,307 +31,176 @@ const CreateFood = () => {
     return () => URL.revokeObjectURL(url);
   }, [videoFile]);
 
-  const onFileChange = (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) {
-      setVideoFile(null);
-      setFileError("");
-      return;
-    }
+  // Warn before leaving mid-upload
+  useEffect(() => {
+    if (!submitting) return;
+    const onBeforeUnload = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [submitting]);
+
+  const pickFile = (file) => {
+    if (!file) return;
     if (!file.type.startsWith("video/")) {
-      setFileError("Please select a valid video file.");
+      setErrors((e) => ({ ...e, video: "Please choose a video file (MP4, WebM or MOV)." }));
       return;
     }
-    setFileError("");
+    if (file.size > MAX_MB * 1024 * 1024) {
+      setErrors((e) => ({ ...e, video: `Video must be smaller than ${MAX_MB}MB.` }));
+      return;
+    }
+    setErrors((e) => ({ ...e, video: undefined }));
     setVideoFile(file);
-  };
-
-  const onDrop = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const file = e.dataTransfer?.files?.[0];
-    if (!file) {
-      return;
+    if (!form.name) {
+      const guess = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim().slice(0, 80);
+      if (guess.length >= 2) setForm((f) => ({ ...f, name: guess.charAt(0).toUpperCase() + guess.slice(1) }));
     }
-    if (!file.type.startsWith("video/")) {
-      setFileError("Please drop a valid video file.");
-      return;
-    }
-    setFileError("");
-    setVideoFile(file);
   };
 
-  const onDragOver = (e) => {
-    e.preventDefault();
-  };
-
-  const openFileDialog = () => fileInputRef.current?.click();
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    const nextErrors = {};
+    if (!videoFile) nextErrors.video = "Add a video of your dish.";
+    if (form.name.trim().length < 2) nextErrors.name = "Name must be at least 2 characters.";
+    if (form.price !== "" && Number(form.price) < 0) nextErrors.price = "Price can't be negative.";
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
 
+    setSubmitting(true);
+    setFormError("");
+    setProgress(0);
     try {
-      const formData = new FormData();
-      formData.append("name", name);
-      formData.append("description", description);
-      formData.append("Video", videoFile);
-
-      const response = await axios.post(
-        "http://localhost:3000/api/food",
-        formData,
-        {
-          withCredentials: true,
-        }
-      );
-
-      console.log(response.data);
-      navigate("/");
-    } catch (error) {
-      console.error("Error creating food:", error);
+      const fd = new FormData();
+      fd.append("name", form.name.trim());
+      fd.append("description", form.description.trim());
+      if (form.price !== "") fd.append("price", form.price);
+      if (form.category.trim()) fd.append("category", form.category.trim());
+      fd.append("video", videoFile);
+      const { data } = await foodApi.create(fd, (evt) => {
+        if (evt.total) setProgress(Math.round((evt.loaded / evt.total) * 100));
+      });
+      toast.success("Your video is live!");
+      navigate(`/watch/${data.food._id}`);
+    } catch (err) {
+      setErrors(getFieldErrors(err));
+      setFormError(getErrorMessage(err, "Upload failed. Please try again."));
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(false);
     }
   };
 
-  const isDisabled = useMemo(
-    () => !name.trim() || !videoFile || isSubmitting,
-    [name, videoFile, isSubmitting]
-  );
-
   return (
-    <div className="min-h-screen bg-background-dark py-6 px-4 sm:py-12 sm:px-6 lg:px-8 pt-24">
-      <Header />
-      <div className="max-w-2xl mx-auto bg-surface-dark border border-border-dark rounded-2xl shadow-2xl p-6 sm:p-8">
-        {/* Header */}
-        <header className="text-center mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-accent to-accent/80 bg-clip-text text-transparent mb-2">
-            Create Food
-          </h1>
-          <p className="text-gray-400 text-sm sm:text-base">
-            Upload a short video, give it a name, and add a description.
-          </p>
-        </header>
+    <div className="mx-auto max-w-4xl px-4 py-6">
+      <Link to="/dashboard" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-white">
+        <Icon name="back" size={16} /> Dashboard
+      </Link>
+      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Upload a dish</h1>
+      <p className="mt-1 text-sm text-muted">Short vertical clips (under 60 seconds) perform best.</p>
 
-        <form onSubmit={onSubmit} className="space-y-8">
-          {/* Video Upload Section */}
-          <div className="space-y-2">
-            <label
-              htmlFor="foodVideo"
-              className="block text-sm font-semibold text-gray-300"
-            >
-              Food Video
-            </label>
-
-            <input
-              id="foodVideo"
-              ref={fileInputRef}
-              className="hidden"
-              type="file"
-              accept="video/*"
-              onChange={onFileChange}
-            />
-
-            {/* Drop Zone */}
+      <form onSubmit={onSubmit} className="mt-6 grid gap-6 md:grid-cols-[minmax(0,280px)_1fr]" noValidate>
+        {/* Video picker */}
+        <div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="video/*"
+            className="hidden"
+            onChange={(e) => {
+              pickFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          {videoURL ? (
+            <div className="relative aspect-[9/16] overflow-hidden rounded-2xl border border-line bg-black">
+              <video src={videoURL} className="h-full w-full object-cover" controls playsInline muted loop autoPlay />
+              {!submitting && (
+                <div className="absolute inset-x-0 top-0 flex justify-end gap-2 p-2">
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold backdrop-blur-md hover:bg-black/80">
+                    Replace
+                  </button>
+                  <button type="button" onClick={() => setVideoFile(null)} className="rounded-full bg-black/60 p-1.5 backdrop-blur-md hover:bg-black/80" aria-label="Remove video">
+                    <Icon name="close" size={16} />
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
             <div
-              className="border-2 border-dashed border-border-dark rounded-xl p-8 text-center hover:border-accent transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-accent"
               role="button"
               tabIndex={0}
-              onClick={openFileDialog}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openFileDialog();
-                }
+              onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), fileInputRef.current?.click())}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
               }}
-              onDrop={onDrop}
-              onDragOver={onDragOver}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                pickFile(e.dataTransfer?.files?.[0]);
+              }}
+              className={`flex aspect-[9/16] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
+                errors.video ? "border-red-500/60 bg-red-500/5" : dragging ? "border-primary bg-primary/10" : "border-line bg-surface hover:border-white/25"
+              }`}
             >
-              <div className="space-y-4">
-                <div className="text-accent">
-                  <svg
-                    className="w-10 h-10 mx-auto"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.5"
-                      d="M10.8 3.2a1 1 0 0 1 .4-.08h1.6a1 1 0 0 1 1 1v1.6h1.6a1 1 0 0 1 1 1v1.6h1.6a1 1 0 0 1 1 1v7.2a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6.4a1 1 0 0 1 1-1h1.6V3.2a1 1 0 0 1 1-1h1.6a1 1 0 0 1 .6.2z"
-                    />
-                    <path
-                      fill="currentColor"
-                      d="M9 12.75v-1.5c0-.62.67-1 1.2-.68l4.24 2.45c.53.3.53 1.05 0 1.35L10.2 16.82c-.53.31-1.2-.06-1.2-.68v-1.5"
-                    />
-                  </svg>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-gray-200 font-medium">
-                    <span className="font-semibold">Tap to upload</span> or drag
-                    and drop
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    MP4, WebM, MOV • Up to ~100MB
-                  </p>
-                </div>
-              </div>
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+                <Icon name="upload" size={26} />
+              </span>
+              <p className="font-semibold">Select a video</p>
+              <p className="text-xs text-muted">or drag and drop<br />MP4, WebM, MOV · up to {MAX_MB}MB</p>
             </div>
+          )}
+          {errors.video && <p className="mt-2 text-xs font-medium text-red-300" role="alert">{errors.video}</p>}
+          {videoFile && (
+            <p className="mt-2 truncate text-xs text-muted">
+              {videoFile.name} · {(videoFile.size / 1024 / 1024).toFixed(1)} MB
+            </p>
+          )}
+        </div>
 
-            {/* File Error */}
-            {fileError && (
-              <p className="text-red-400 text-sm mt-2 font-semibold" role="alert">
-                {fileError}
-              </p>
-            )}
-
-            {/* File Chip */}
-            {videoFile && (
-              <div
-                className="bg-accent/10 border border-accent/30 rounded-xl p-4 mt-4"
-                aria-live="polite"
-              >
-                <div className="flex items-center space-x-3">
-                  <div className="text-accent">
-                    <svg
-                      className="w-5 h-5"
-                      fill="currentColor"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path d="M9 12.75v-1.5c0-.62.67-1 1.2-.68l4.24 2.45c.53.3.53 1.05 0 1.35L10.2 16.82c-.53.31-1.2-.06-1.2-.68v-1.5" />
-                    </svg>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-100 truncate">
-                      {videoFile.name}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      {(videoFile.size / 1024 / 1024).toFixed(1)} MB
-                    </p>
-                  </div>
-                  <div className="flex space-x-2">
-                    <button
-                      type="button"
-                      className="text-accent hover:text-accent/80 text-sm font-semibold transition-colors"
-                      onClick={openFileDialog}
-                    >
-                      Change
-                    </button>
-                    <button
-                      type="button"
-                      className="text-red-400 hover:text-red-300 text-sm font-semibold transition-colors"
-                      onClick={() => {
-                        setVideoFile(null);
-                        setFileError("");
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
+        {/* Details */}
+        <div className="card space-y-5 p-5 sm:p-6">
+          <FormError message={formError} />
+          <Field label="Dish name" placeholder="e.g. Spicy Paneer Wrap" value={form.name} onChange={set("name")} error={errors.name} required maxLength={80} disabled={submitting} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Price" hint="optional" type="number" inputMode="decimal" min="0" step="0.01" placeholder="149" value={form.price} onChange={set("price")} error={errors.price} disabled={submitting} />
+            <Field label="Category" hint="optional" placeholder="e.g. Wraps" value={form.category} onChange={set("category")} error={errors.category} maxLength={30} list="category-suggestions" disabled={submitting} />
+            <datalist id="category-suggestions">
+              {SUGGESTED.map((c) => <option key={c} value={c} />)}
+            </datalist>
           </div>
+          <TextArea
+            label="Description"
+            hint="optional"
+            rows={4}
+            placeholder="Ingredients, taste, spice level, portion size…"
+            value={form.description}
+            onChange={set("description")}
+            error={errors.description}
+            maxLength={500}
+            disabled={submitting}
+          />
 
-          {/* Video Preview */}
-          {videoURL && (
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-300">
-                Preview
-              </label>
-              <div className="bg-black rounded-xl overflow-hidden max-w-sm mx-auto shadow-xl">
-                <video
-                  className="w-full h-auto"
-                  src={videoURL}
-                  controls
-                  playsInline
-                  preload="metadata"
-                />
+          {submitting && (
+            <div aria-live="polite">
+              <div className="mb-1.5 flex justify-between text-xs font-medium">
+                <span>{progress < 100 ? "Uploading…" : "Processing…"}</span>
+                <span>{progress}%</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+                <div className="h-full rounded-full bg-gradient-to-r from-primary to-secondary transition-[width] duration-200" style={{ width: `${progress}%` }} />
               </div>
             </div>
           )}
 
-          {/* Name Field */}
-          <div className="space-y-2">
-            <label
-              htmlFor="foodName"
-              className="block text-sm font-semibold text-gray-300"
-            >
-              Name
-            </label>
-            <input
-              id="foodName"
-              type="text"
-              placeholder="e.g., Spicy Paneer Wrap"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              disabled={isSubmitting}
-              className="w-full px-4 py-3 bg-border-dark/30 border border-border-dark rounded-xl placeholder-gray-500 text-white focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-base transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          {/* Description Field */}
-          <div className="space-y-2">
-            <label
-              htmlFor="foodDesc"
-              className="block text-sm font-semibold text-gray-300"
-            >
-              Description
-            </label>
-            <textarea
-              id="foodDesc"
-              rows={4}
-              placeholder="Write a short description: ingredients, taste, spice level, etc."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              disabled={isSubmitting}
-              className="w-full px-4 py-3 bg-border-dark/30 border border-border-dark rounded-xl placeholder-gray-500 text-white focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent text-base transition-all resize-vertical disabled:opacity-60 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          {/* Submit Button */}
-          <div className="pt-4">
-            <button
-              type="submit"
-              disabled={isDisabled}
-              className="w-full bg-gradient-to-r from-accent to-accent/80 hover:shadow-xl hover:shadow-accent/40 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 px-4 rounded-xl transition-all duration-300 text-base"
-            >
-              {isSubmitting ? (
-                <span className="flex items-center justify-center space-x-2">
-                  <svg
-                    className="animate-spin h-5 w-5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  <span>Saving Food...</span>
-                </span>
-              ) : (
-                "Save Food"
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
+          <button type="submit" disabled={submitting} className="btn-primary w-full py-3.5">
+            {submitting ? "Publishing…" : <><Icon name="upload" size={18} /> Publish video</>}
+          </button>
+        </div>
+      </form>
     </div>
   );
-};
-
-export default CreateFood;
+}

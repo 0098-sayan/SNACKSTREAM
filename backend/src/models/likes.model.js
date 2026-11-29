@@ -1,20 +1,14 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
+const likeSchema = new mongoose.Schema(
+  {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "user", required: true },
+    food: { type: mongoose.Schema.Types.ObjectId, ref: "food", required: true, index: true },
+  },
+  { timestamps: true }
+);
 
-const likeSchema = new mongoose.Schema({
-    user: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'user',
-        required: true
-    },
-    food: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'food',
-        required: true
-    }
-}, {
-    timestamps: true
-})
+// One like per user per food; also makes toggling race-safe.
+likeSchema.index({ user: 1, food: 1 }, { unique: true });
 
-const Like = mongoose.model('like', likeSchema);
-module.exports = Like;
+module.exports = mongoose.model("like", likeSchema);

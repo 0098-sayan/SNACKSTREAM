@@ -1,13 +1,13 @@
-const express = require('express');
+const express = require("express");
 const foodPartnerController = require("../controller/food-partner.controller");
-const authMiddleware = require("../middlewares/auth.middleware");
+const { authAnyMiddleware, authFoodPartnerMiddleware } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
 
+router.get("/me", authFoodPartnerMiddleware, foodPartnerController.getMyProfile);
+router.patch("/me", authFoodPartnerMiddleware, foodPartnerController.updateMyProfile);
 
-/* /api/food-partner/:id */
-router.get("/:id",
-    authMiddleware.authUserMiddleware,
-    foodPartnerController.getFoodPartnerById)
+/* /api/food-partner/:id — public store profile */
+router.get("/:id", authAnyMiddleware, foodPartnerController.getFoodPartnerById);
 
 module.exports = router;
